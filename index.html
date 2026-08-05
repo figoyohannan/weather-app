@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyPulse | Live Weather & Forecasts</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js for Temperature Trend -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="sunny">
+
+  <!-- Ambient Dynamic Weather Background Canvas -->
+  <canvas id="weather-canvas"></canvas>
+
+  <!-- App Wrapper -->
+  <div class="app-container">
+    
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="cloud-sun"></i>
+        </div>
+        <div class="brand-text">
+          <h1>SkyPulse</h1>
+          <span class="badge">Live Forecast</span>
+        </div>
+      </div>
+
+      <!-- Search Bar & Location Controls -->
+      <div class="search-section">
+        <div class="search-wrapper">
+          <i data-lucide="search" class="search-icon"></i>
+          <input 
+            type="text" 
+            id="location-input" 
+            placeholder="Search city, country or location..." 
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button id="clear-search-btn" class="clear-btn hidden" title="Clear">
+            <i data-lucide="x"></i>
+          </button>
+          
+          <!-- Auto-complete Suggestions Dropdown -->
+          <div id="search-suggestions" class="suggestions-dropdown hidden"></div>
+        </div>
+
+        <button id="geo-btn" class="icon-btn" title="Use Current Location (GPS)">
+          <i data-lucide="locate-fixed"></i>
+        </button>
+
+        <!-- Unit Switcher Button -->
+        <div class="unit-toggle">
+          <button id="unit-c-btn" class="unit-btn active">°C</button>
+          <button id="unit-f-btn" class="unit-btn">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Pinned / Favorite Cities Quick Bar -->
+    <section class="favorites-bar-container">
+      <div class="favorites-label">
+        <i data-lucide="bookmark"></i>
+        <span>Pinned Cities:</span>
+      </div>
+      <div id="favorites-list" class="favorites-list">
+        <!-- Dynamically populated favorites -->
+      </div>
+    </section>
+
+    <!-- Loading State Overlay -->
+    <div id="loader-overlay" class="loader-overlay hidden">
+      <div class="spinner"></div>
+      <p id="loader-msg">Fetching live weather data...</p>
+    </div>
+
+    <!-- Main Content Dashboard Grid -->
+    <main class="dashboard-grid">
+      
+      <!-- HERO CARD: Main Current Weather -->
+      <section class="hero-weather-card glass-panel">
+        <div class="hero-header">
+          <div class="location-details">
+            <div class="location-title">
+              <h2 id="current-city">Loading location...</h2>
+              <button id="fav-toggle-btn" class="fav-btn" title="Pin location">
+                <i data-lucide="star"></i>
+              </button>
+            </div>
+            <p id="current-date" class="date-subtitle">--</p>
+          </div>
+          <span id="condition-badge" class="condition-badge">Sunny</span>
+        </div>
+
+        <div class="hero-body">
+          <div class="temp-wrapper">
+            <div class="main-temp">
+              <span id="current-temp">--</span>
+              <span class="temp-unit-symbol">°</span>
+            </div>
+            <div class="temp-range">
+              <span title="Highest today"><i data-lucide="arrow-up"></i> <span id="high-temp">--</span>°</span>
+              <span title="Lowest today"><i data-lucide="arrow-down"></i> <span id="low-temp">--</span>°</span>
+            </div>
+          </div>
+
+          <div class="weather-illustration">
+            <div id="weather-icon-container" class="weather-icon-large">
+              <i data-lucide="sun"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-footer">
+          <div class="hero-stat">
+            <i data-lucide="thermometer"></i>
+            <div class="stat-info">
+              <span class="stat-label">Feels Like</span>
+              <span id="feels-like" class="stat-value">--°</span>
+            </div>
+          </div>
+
+          <div class="hero-stat">
+            <i data-lucide="droplets"></i>
+            <div class="stat-info">
+              <span class="stat-label">Humidity</span>
+              <span id="humidity" class="stat-value">--%</span>
+            </div>
+          </div>
+
+          <div class="hero-stat">
+            <i data-lucide="wind"></i>
+            <div class="stat-info">
+              <span class="stat-label">Wind Speed</span>
+              <span id="wind-speed" class="stat-value">-- km/h</span>
+            </div>
+          </div>
+
+          <div class="hero-stat">
+            <i data-lucide="gauge"></i>
+            <div class="stat-info">
+              <span class="stat-label">Pressure</span>
+              <span id="pressure" class="stat-value">-- hPa</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDE: Highlights & AQI Grid -->
+      <section class="highlights-grid">
+        
+        <!-- Air Quality Index Card -->
+        <div class="glass-panel stat-card aqi-card">
+          <div class="card-header">
+            <i data-lucide="sparkles"></i>
+            <h3>Air Quality Index</h3>
+          </div>
+          <div class="aqi-content">
+            <div class="aqi-score">
+              <span id="aqi-value" class="aqi-num">--</span>
+              <span id="aqi-status" class="aqi-label">Good</span>
+            </div>
+            <div class="aqi-bar-bg">
+              <div id="aqi-progress" class="aqi-progress" style="width: 20%;"></div>
+            </div>
+            <p id="aqi-desc" class="aqi-desc">Air quality is considered satisfactory.</p>
+          </div>
+        </div>
+
+        <!-- UV Index Card -->
+        <div class="glass-panel stat-card uv-card">
+          <div class="card-header">
+            <i data-lucide="sun-medium"></i>
+            <h3>UV Index</h3>
+          </div>
+          <div class="uv-content">
+            <div class="uv-score">
+              <span id="uv-value" class="uv-num">--</span>
+              <span id="uv-status" class="uv-label">Low</span>
+            </div>
+            <div class="uv-gauge-bar">
+              <div id="uv-progress" class="uv-progress" style="width: 10%;"></div>
+            </div>
+            <p id="uv-advice" class="stat-hint">Minimal sun protection required.</p>
+          </div>
+        </div>
+
+        <!-- Sunrise & Sunset Card -->
+        <div class="glass-panel stat-card sun-card">
+          <div class="card-header">
+            <i data-lucide="sunrise"></i>
+            <h3>Sun & Moon</h3>
+          </div>
+          <div class="sun-times">
+            <div class="sun-time-item">
+              <i data-lucide="arrow-up-right" class="sunrise-icon"></i>
+              <div>
+                <span class="time-label">Sunrise</span>
+                <span id="sunrise-time" class="time-value">--:-- AM</span>
+              </div>
+            </div>
+            <div class="sun-divider"></div>
+            <div class="sun-time-item">
+              <i data-lucide="arrow-down-right" class="sunset-icon"></i>
+              <div>
+                <span class="time-label">Sunset</span>
+                <span id="sunset-time" class="time-value">--:-- PM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wind & Visibility Card -->
+        <div class="glass-panel stat-card env-card">
+          <div class="card-header">
+            <i data-lucide="compass"></i>
+            <h3>Wind & Visibility</h3>
+          </div>
+          <div class="env-stats">
+            <div class="env-stat-item">
+              <span class="stat-label">Direction</span>
+              <span id="wind-dir" class="stat-val">--</span>
+            </div>
+            <div class="env-stat-item">
+              <span class="stat-label">Visibility</span>
+              <span id="visibility" class="stat-val">-- km</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- FULL WIDTH: Hourly Forecast & Temperature Trend Chart -->
+      <section class="glass-panel hourly-section">
+        <div class="section-header">
+          <div class="section-title">
+            <i data-lucide="clock"></i>
+            <h3>Hourly Forecast (24 Hours)</h3>
+          </div>
+          <div class="tab-options">
+            <button id="view-timeline-btn" class="tab-btn active">Timeline</button>
+            <button id="view-chart-btn" class="tab-btn">Temp Graph</button>
+          </div>
+        </div>
+
+        <!-- Timeline Horizontal Slider View -->
+        <div id="hourly-timeline" class="hourly-slider">
+          <!-- Dynamically populated hourly items -->
+        </div>
+
+        <!-- Interactive Chart View (Hidden by default or toggled) -->
+        <div id="chart-container" class="chart-wrapper hidden">
+          <canvas id="temp-chart"></canvas>
+        </div>
+      </section>
+
+      <!-- FULL WIDTH: 7-Day Forecast Grid -->
+      <section class="glass-panel daily-section">
+        <div class="section-header">
+          <div class="section-title">
+            <i data-lucide="calendar"></i>
+            <h3>7-Day Forecast</h3>
+          </div>
+        </div>
+
+        <div id="daily-grid" class="daily-grid">
+          <!-- Dynamically populated daily weather cards -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>SkyPulse Weather App &bull; Powered by Open-Meteo REST API &bull; Built with HTML5, CSS3, & JS</p>
+    </footer>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="weather-canvas.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
